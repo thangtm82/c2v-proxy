@@ -134,3 +134,4 @@ Docs nhanh: nút **Tài liệu API** trong app, hoặc `http://127.0.0.1:<port>/
 - Cần **ảo hóa** (VT-x / AMD-V) + WSL2 / Virtual Machine Platform để Docker Desktop chạy.
 - Đổi `DEFAULT_PROXY_USER` / `DEFAULT_PROXY_PASS` trước khi mở LAN.
 - Không commit file `.env` (đã có trong `.gitignore`).
+
