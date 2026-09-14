@@ -1,4 +1,19 @@
-# C2V Proxy
+<p align="center">
+  <img src="docs/c2v-proxy.png" alt="C2V Proxy" width="160">
+</p>
+
+<h1 align="center">C2V Proxy</h1>
+
+<p align="center">
+  VPN → Local SOCKS5 Proxy Pool
+</p>
+
+<p align="center">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.10%2B-blue">
+  <img alt="Platform" src="https://img.shields.io/badge/Platform-Windows-0078D6">
+  <img alt="UI" src="https://img.shields.io/badge/UI-PyQt5-41CD52">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-required-2496ED">
+</p>
 
 Ứng dụng desktop (PyQt5): biến kết nối **OpenVPN** (NordVPN / Surfshark / PIA / ExpressVPN) thành nhiều **SOCKS5 proxy local**, mỗi proxy một IP riêng qua Docker.
 
