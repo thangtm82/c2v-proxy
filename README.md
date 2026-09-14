@@ -17,6 +17,34 @@
 
 Ứng dụng desktop (PyQt5): biến kết nối **OpenVPN** (NordVPN / Surfshark / PIA / ExpressVPN) thành nhiều **SOCKS5 proxy local**, mỗi proxy một IP riêng qua Docker.
 
+## Giao diện
+
+<p align="center">
+  <img src="docs/app-ui.png" alt="C2V Proxy UI" width="900">
+</p>
+
+<p align="center"><em>App đang chạy — góc dưới phải có <strong>Docker: OK</strong></em></p>
+
+## Docker phải sẵn sàng
+
+Proxy chạy trong Docker. Mở **Docker Desktop** và kiểm tra thanh dưới cùng:
+
+### Đúng — Engine running
+
+<p align="center">
+  <img src="docs/docker-engine-running.png" alt="Docker Engine running" width="900">
+</p>
+
+<p align="center"><em>Phải thấy <strong>Engine running</strong> (chấm xanh) mới Start proxy được.</em></p>
+
+### Sai — chưa bật ảo hóa / engine dừng
+
+<p align="center">
+  <img src="docs/docker-virtualization-error.png" alt="Docker virtualization error" width="900">
+</p>
+
+<p align="center"><em>Nếu thấy <strong>Virtualization support not detected</strong> / Engine stopped: bật VT-x/AMD-V trong BIOS và WSL2 / Virtual Machine Platform, rồi mở lại Docker.</em></p>
+
 ## Yêu cầu
 
 - Windows 10/11 (khuyến nghị)
