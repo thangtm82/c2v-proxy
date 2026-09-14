@@ -77,22 +77,20 @@ python desktop\main.py
 
 ## Credentials VPN
 
-Không dùng email/password đăng nhập app VPN. Dùng **manual / service credentials**:
+Không dùng email/password đăng nhập app VPN. Dùng **manual / service credentials** (username/password OpenVPN riêng).
 
 | Nhà cung cấp | Lấy key / config |
 |--------------|------------------|
 | NordVPN | [Manual configuration](https://my.nordaccount.com/dashboard/nordvpn/manual-configuration/) |
 | Surfshark | [OpenVPN manual setup](https://my.surfshark.com/vpn/manual-setup/main/openvpn) |
 | ExpressVPN | [Manual setup](https://portal.expressvpn.com/setup#manual) |
-| PIA | User/pass OpenVPN do PIA cấp |
+| PIA | User/pass OpenVPN do PIA cấp trong tài khoản |
 
-Chi tiết link lấy key cũng hiện trên bảng thiết lập lần đầu trong app.
-
-Có thể điền sẵn vào `.env` (copy từ `.env.example`) hoặc nhập trực tiếp trên giao diện.
+Link lấy key cũng hiện trên bảng thiết lập lần đầu trong app. Có thể điền vào `.env` (copy từ `.env.example`) hoặc nhập trên giao diện.
 
 ## File OpenVPN (catalog)
 
-Tự tải file `.ovpn` (UDP) từ dashboard nhà cung cấp, rồi đặt vào các thư mục cạnh app (tạo nếu chưa có):
+App **không kèm sẵn** file `.ovpn`. Bạn tự tải từ dashboard nhà cung cấp, rồi bỏ vào thư mục cạnh app (tạo folder nếu chưa có):
 
 ```
 nordvpn_ovpn/
@@ -101,7 +99,37 @@ pia_ovpn/
 expressvpn_ovpn/
 ```
 
-App quét các folder này → Provider → Quốc gia → Nhà máy. Có thể import thêm file `.ovpn` / `.conf` trong UI.
+Ưu tiên file **UDP**. App quét folder → chọn Quốc gia / Nhà máy. Cũng có thể **Import** `.ovpn` / `.conf` trong UI.
+
+### NordVPN — tải .ovpn
+
+1. Đăng nhập: [Manual configuration](https://my.nordaccount.com/dashboard/nordvpn/manual-configuration/)
+2. Lấy **Service credentials** (Username / Password) — dùng trong app, không dùng email login Nord.
+3. Tải config OpenVPN theo server/quốc gia cần (chọn **UDP** nếu có).
+4. Copy các file `.ovpn` vào thư mục `nordvpn_ovpn/` (có thể để trong `ovpn_udp/` bên trong).
+
+### Surfshark — tải .ovpn
+
+1. Đăng nhập: [OpenVPN manual setup](https://my.surfshark.com/vpn/manual-setup/main/openvpn)
+2. Tạo / xem **credentials** manual OpenVPN.
+3. Tải file config theo location — chọn bản **UDP** (tên thường có `_udp`).
+4. Bỏ vào `surfshark_ovpn/`.
+
+### ExpressVPN — tải .ovpn
+
+1. Đăng nhập: [Manual setup](https://portal.expressvpn.com/setup#manual)
+2. Chọn **OpenVPN**, lấy username/password manual.
+3. Tải từng location cần dùng (UDP).
+4. Bỏ vào `expressvpn_ovpn/`.
+
+### PIA — tải .ovpn
+
+1. Đăng nhập tài khoản PIA → phần cấu hình **OpenVPN** / download config.
+2. Lấy **User / Pass** OpenVPN do PIA cấp (hiện trong tài khoản).
+3. Tải file `.ovpn` (UDP) theo region.
+4. Bỏ vào `pia_ovpn/` (thường kèm thư mục `ovpn_udp/` cũng được).
+
+Sau khi có file trong đúng folder → mở app → chọn nhà cung cấp → chọn quốc gia / nhà máy → **Tạo proxy**.
 
 ## Docker image
 
