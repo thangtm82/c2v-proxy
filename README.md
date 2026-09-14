@@ -1,0 +1,136 @@
+# C2V Proxy
+
+Ứng dụng desktop (PyQt5): biến kết nối **OpenVPN** (NordVPN / Surfshark / PIA / ExpressVPN) thành nhiều **SOCKS5 proxy local**, mỗi proxy một IP riêng qua Docker.
+
+## Yêu cầu
+
+- Windows 10/11 (khuyến nghị)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (cần bật ảo hóa / WSL2)
+- Python 3.10+ (khi chạy từ source)
+- Tài khoản VPN có **OpenVPN service credentials** + file `.ovpn` (UDP)
+
+## Chạy nhanh (Windows)
+
+1. Cài Docker Desktop, đợi engine sẵn sàng (biểu tượng Docker ổn định).
+2. Mở PowerShell / CMD tại thư mục project:
+
+```bat
+cd backend
+pip install -r requirements.txt
+cd ..
+run_desktop.bat
+```
+
+Hoặc:
+
+```bat
+python desktop\main.py
+```
+
+3. Lần đầu app hiện bảng **Chuẩn bị môi trường**:
+   - Cài / khởi động Docker nếu thiếu
+   - Nạp hoặc build image `vpn-proxy-pool:latest` (xem mục Docker image bên dưới)
+4. Trong app: chọn nhà cung cấp → nhập credentials → chọn quốc gia / nhà máy → tạo & Start proxy.
+
+## Credentials VPN
+
+Không dùng email/password đăng nhập app VPN. Dùng **manual / service credentials**:
+
+| Nhà cung cấp | Lấy key / config |
+|--------------|------------------|
+| NordVPN | [Manual configuration](https://my.nordaccount.com/dashboard/nordvpn/manual-configuration/) |
+| Surfshark | [OpenVPN manual setup](https://my.surfshark.com/vpn/manual-setup/main/openvpn) |
+| ExpressVPN | [Manual setup](https://portal.expressvpn.com/setup#manual) |
+| PIA | User/pass OpenVPN do PIA cấp |
+
+Chi tiết link cũng có trong file `Link lấy key các VPN .txt`.
+
+Có thể điền sẵn vào `.env` (copy từ `.env.example`) hoặc nhập trực tiếp trên giao diện.
+
+## File OpenVPN (catalog)
+
+Repo đã kèm thư mục config (UDP) để chọn server trong app:
+
+```
+nordvpn_ovpn/
+surfshark_ovpn/
+pia_ovpn/
+expressvpn_ovpn/
+```
+
+App quét các folder này → Provider → Quốc gia → Nhà máy. Bạn cũng có thể import thêm file `.ovpn` / `.conf` trong UI.
+
+## Docker image
+
+Proxy chạy trong container image `vpn-proxy-pool:latest`.
+
+**Cách nhanh (có sẵn trong `bundle/`):**
+
+- `bundle/vpn-proxy-pool-v3.tar` — trong app bấm **Nạp image**
+- Docker Desktop: trong app bấm **Cài Docker** (app tự tải) hoặc cài từ [docker.com](https://www.docker.com/products/docker-desktop/)
+
+**Cách build từ source** (nếu không dùng file `.tar`):
+
+```bat
+docker build -t vpn-proxy-pool:latest .\docker\vpn-proxy
+```
+
+Dockerfile: `docker/vpn-proxy/` (OpenVPN + 3proxy).
+
+## Dùng proxy sau khi Start
+
+Mặc định (đổi trong Settings / `.env`):
+
+```
+socks5://proxyuser:proxypass@127.0.0.1:30001
+```
+
+LAN (nếu bật Allow LAN), thay bằng IP máy bạn:
+
+```
+socks5://proxyuser:proxypass@192.168.x.x:30001
+```
+
+Test nhanh:
+
+```bat
+curl --proxy socks5://proxyuser:proxypass@127.0.0.1:30001 https://api.ipify.org
+```
+
+## Chức năng chính (Desktop)
+
+- Chọn nhà cung cấp: Nord / Surfshark / PIA / Express
+- Catalog theo quốc gia + nhà máy UDP
+- Tạo nhiều proxy, Start / Stop / Check IP / Copy
+- Static hoặc xoay (rotate) config
+- Settings credentials + user/pass proxy + Allow LAN
+- API local trên máy (xem **Tài liệu API** trong sidebar app)
+
+## Cấu trúc thư mục
+
+```
+├── desktop/           # Giao diện PyQt5
+├── backend/           # Logic + Docker manager + API local
+├── docker/vpn-proxy/  # Image OpenVPN + SOCKS5
+├── nordvpn_ovpn/      # Catalog .ovpn Nord
+├── surfshark_ovpn/
+├── pia_ovpn/
+├── expressvpn_ovpn/
+├── bundle/            # Cài nhanh: Docker installer + image .tar
+├── C2V_Proxy.py       # Entry chạy từ thư mục gốc
+├── run_desktop.bat
+└── .env.example
+```
+
+## API local (tùy chọn)
+
+Khi app chạy, backend mở API local trên máy (port ghi trên status bar).  
+Nếu đặt `API_KEY` trong settings / `.env`, gửi header `X-API-Key`.
+
+Docs nhanh: nút **Tài liệu API** trong app, hoặc `http://127.0.0.1:<port>/docs` khi API đã lên.
+
+## Lưu ý
+
+- Cần **ảo hóa** (VT-x / AMD-V) + WSL2 / Virtual Machine Platform để Docker Desktop chạy.
+- Đổi `DEFAULT_PROXY_USER` / `DEFAULT_PROXY_PASS` trước khi mở LAN.
+- Không commit file `.env` (đã có trong `.gitignore`).
