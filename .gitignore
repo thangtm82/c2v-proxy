@@ -21,6 +21,13 @@ node_modules/
 !bundle/
 !bundle/**
 
+# User-downloaded VPN configs (không commit)
+nordvpn_ovpn/
+pia_ovpn/
+surfshark_ovpn/
+expressvpn_ovpn/
+*.ovpn
+
 # OS / IDE
 .DS_Store
 Thumbs.db

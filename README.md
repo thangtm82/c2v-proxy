@@ -43,13 +43,13 @@ Không dùng email/password đăng nhập app VPN. Dùng **manual / service cred
 | ExpressVPN | [Manual setup](https://portal.expressvpn.com/setup#manual) |
 | PIA | User/pass OpenVPN do PIA cấp |
 
-Chi tiết link cũng có trong file `Link lấy key các VPN .txt`.
+Chi tiết link lấy key cũng hiện trên bảng thiết lập lần đầu trong app.
 
 Có thể điền sẵn vào `.env` (copy từ `.env.example`) hoặc nhập trực tiếp trên giao diện.
 
 ## File OpenVPN (catalog)
 
-Repo đã kèm thư mục config (UDP) để chọn server trong app:
+Tự tải file `.ovpn` (UDP) từ dashboard nhà cung cấp, rồi đặt vào các thư mục cạnh app (tạo nếu chưa có):
 
 ```
 nordvpn_ovpn/
@@ -58,7 +58,7 @@ pia_ovpn/
 expressvpn_ovpn/
 ```
 
-App quét các folder này → Provider → Quốc gia → Nhà máy. Bạn cũng có thể import thêm file `.ovpn` / `.conf` trong UI.
+App quét các folder này → Provider → Quốc gia → Nhà máy. Có thể import thêm file `.ovpn` / `.conf` trong UI.
 
 ## Docker image
 
@@ -112,11 +112,7 @@ curl --proxy socks5://proxyuser:proxypass@127.0.0.1:30001 https://api.ipify.org
 ├── desktop/           # Giao diện PyQt5
 ├── backend/           # Logic + Docker manager + API local
 ├── docker/vpn-proxy/  # Image OpenVPN + SOCKS5
-├── nordvpn_ovpn/      # Catalog .ovpn Nord
-├── surfshark_ovpn/
-├── pia_ovpn/
-├── expressvpn_ovpn/
-├── bundle/            # Cài nhanh: Docker installer + image .tar
+├── bundle/            # Image .tar nạp nhanh (tùy chọn)
 ├── C2V_Proxy.py       # Entry chạy từ thư mục gốc
 ├── run_desktop.bat
 └── .env.example
