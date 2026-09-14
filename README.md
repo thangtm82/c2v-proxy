@@ -156,10 +156,16 @@ curl --proxy socks5://proxyuser:proxypass@127.0.0.1:30001 https://api.ipify.org
 ├── backend/           # Logic + Docker manager + API local
 ├── docker/vpn-proxy/  # Image OpenVPN + SOCKS5
 ├── bundle/            # Image .tar nạp nhanh (tùy chọn)
+├── nordvpn_ovpn/      # (tự tạo) file .ovpn Nord — tải từ dashboard
+├── surfshark_ovpn/    # (tự tạo) file .ovpn Surfshark
+├── pia_ovpn/          # (tự tạo) file .ovpn PIA
+├── expressvpn_ovpn/   # (tự tạo) file .ovpn ExpressVPN
 ├── C2V_Proxy.py       # Entry chạy từ thư mục gốc
 ├── run_desktop.bat
 └── .env.example
 ```
+
+Bốn thư mục `*_ovpn/` **không có sẵn trong repo** — bạn tạo cạnh app rồi bỏ file `.ovpn` (UDP) vào (xem mục File OpenVPN ở trên).
 
 ## API local (tùy chọn)
 
