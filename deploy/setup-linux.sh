@@ -21,6 +21,6 @@ Path(".env").write_text(
 PY
 fi
 chmod 600 .env
-docker build -t vpn-proxy-pool:linux-v1 docker/vpn-proxy
+docker build -t vpn-proxy-pool:linux-v2 docker/vpn-proxy
 echo "Ready. Run: bash run_server.sh"
 echo "Read API_KEY in .env locally (do not share it)."

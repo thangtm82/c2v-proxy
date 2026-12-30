@@ -25,6 +25,9 @@ async def lifespan(app: FastAPI):
         bind = ipaddress.IPv4Address(settings.server_proxy_bind)
         if bind.is_unspecified or bind.is_multicast:
             raise RuntimeError("SERVER_PROXY_BIND must be a specific IPv4 address")
+        ipaddress.IPv4Address(settings.server_vpn_dns)
+        if not 1024 <= settings.base_port <= settings.server_proxy_max_port <= 55535:
+            raise RuntimeError("Require 1024 <= BASE_PORT <= SERVER_PROXY_MAX_PORT <= 55535")
         if not Path("/dev/net/tun").exists():
             raise RuntimeError("VPS must provide /dev/net/tun")
         from app.docker_manager import docker_manager

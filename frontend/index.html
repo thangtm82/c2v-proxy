@@ -20,11 +20,30 @@
 <div id="custom" hidden><label>VPN username<input name="vpn_username" autocomplete="off"></label><label>VPN password<input name="vpn_password" type="password" autocomplete="off"></label></div>
 <label>Chế độ<select name="mode"><option value="static">Static</option><option value="rotate">Rotate (catalog)</option></select></label>
 <label>Chu kỳ xoay (giây)<input type="number" name="rotate_interval_seconds" value="600" min="30"></label>
-<button>Tạo proxy</button></form></section>
+<details><summary>Xác thực riêng (tùy chọn)</summary>
+<label>Proxy username<input name="proxy_username" autocomplete="off" placeholder="Dùng mặc định"></label>
+<label>Proxy password<input name="proxy_password" type="password" autocomplete="new-password" placeholder="Dùng mặc định"></label>
+<label>Truy cập từ xa<select name="allow_lan"><option value="">Theo cấu hình mặc định</option><option value="true">Cho phép</option><option value="false">Chỉ localhost</option></select></label>
+</details><button>Tạo proxy</button></form></section>
 <section class="panel"><h2>VPN credentials</h2><form id="credentials"><label>Nhà cung cấp<select name="provider"><option value="">NordVPN</option><option value="surfshark_">Surfshark</option><option value="pia_">PIA</option><option value="express_">ExpressVPN</option></select></label><label>Manual username<input name="username" required autocomplete="off"></label><label>Manual password<input name="password" required type="password" autocomplete="off"></label><button>Lưu credentials</button></form>
+<h2>Xác thực proxy mặc định</h2><form id="defaults">
+<label>Username<input name="default_proxy_user" required autocomplete="off"></label>
+<label>Password mới<input name="default_proxy_pass" type="password" autocomplete="new-password" placeholder="Để trống để giữ nguyên"></label>
+<label>Truy cập từ xa<select name="allow_lan"><option value="true">Cho phép</option><option value="false">Chỉ localhost</option></select></label>
+<button>Lưu mặc định cho proxy tạo sau</button></form>
 <h2>Catalog trên VPS</h2><form id="catalog"><label>Nhà cung cấp<select name="provider"></select></label><label>VPN server<select name="factory" multiple size="6" required></select></label><label><input type="checkbox" name="start"> Start sau khi tạo</label><button>Tạo từ catalog</button></form></section>
 </div>
 <section class="panel"><div class="bar"><h2>Danh sách proxy <span id="count"></span></h2><button id="refresh" type="button">Làm mới</button></div><div class="scroll"><table><thead><tr><th>Tên / VPN</th><th>Trạng thái</th><th>SOCKS5</th><th>HTTP</th><th>Public IP</th><th>Thao tác</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 </div>
+<dialog id="proxy-dialog"><form id="proxy-edit">
+<h2>Chỉnh sửa proxy</h2>
+<input name="id" type="hidden">
+<label>Username<input name="proxy_username" required autocomplete="off"></label>
+<label>Password mới<input name="proxy_password" type="password" autocomplete="new-password" placeholder="Để trống để giữ nguyên"></label>
+<label>Truy cập từ xa<select name="allow_lan"><option value="true">Cho phép</option><option value="false">Chỉ localhost</option></select></label>
+<p>Thay đổi xác thực hoặc chế độ truy cập sẽ restart proxy đang chạy.</p>
+<p id="edit-notice" role="status"></p><div class="bar"><button type="button" id="edit-cancel">Hủy</button><button>Lưu</button></div>
+</form></dialog>
+<dialog id="copy-dialog"><h2>Sao chép địa chỉ proxy</h2><p>Trình duyệt không cho phép tự sao chép. Nhấn Ctrl+C hoặc dùng menu sao chép.</p><input id="copy-value" readonly><button type="button" id="copy-close">Đóng</button></dialog>
 </main>
 </body></html>

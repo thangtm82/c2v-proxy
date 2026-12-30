@@ -10,6 +10,7 @@ from docker.errors import DockerException, ImageNotFound, NotFound
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.server_auth import validate_proxy_auth
 from app.models import ProxyPool, ProxyStatus, VpnConfig
 from app.paths import get_project_root
 from app.vpn_credentials import (
@@ -103,8 +104,6 @@ class DockerManager:
 
         container_name = self._container_name(proxy.id)
         # Luôn dọn container trùng tên (kể cả orphan khi DB không còn container_name)
-        self.remove_container_by_name(container_name)
-        self.stop_proxy_container(proxy)
 
         ovpn_path = Path(vpn_config.filepath)
         if not ovpn_path.exists():
@@ -134,11 +133,19 @@ class DockerManager:
             bind = settings.server_proxy_bind if proxy.allow_lan else "127.0.0.1"
             ports = {"1080/tcp": (bind, proxy.port), "3128/tcp": (bind, http_port)}
             env["ALLOW_LAN"] = "1"
-            if not proxy.proxy_username or not proxy.proxy_password:
-                raise ValueError("Server proxy requires username and password")
-            if bind != "127.0.0.1" and proxy.proxy_password == "proxypass":
-                raise ValueError("Change the default proxy password before network exposure")
+            env["C2V_SERVER_MODE"] = "1"
+            env["VPN_DNS"] = settings.server_vpn_dns
+            validate_proxy_auth(proxy.proxy_username, proxy.proxy_password, proxy.allow_lan)
 
+        self.remove_container_by_name(container_name)
+        self.stop_proxy_container(proxy)
+
+        # Loose reverse-path validation permits VPN-asymmetric incoming
+        # connections; the worker egress guard limits actual outbound flows.
+        network_options = ({"sysctls": {
+            "net.ipv4.conf.all.rp_filter": "2",
+            "net.ipv4.conf.default.rp_filter": "2",
+        }} if settings.c2v_server_mode else {})
         try:
             container = self.client.containers.run(
                 image=settings.docker_image,
@@ -152,6 +159,7 @@ class DockerManager:
                 ports=ports,
                 environment=env,
                 network=settings.docker_network,
+                **network_options,
                 restart_policy={"Name": "unless-stopped"},
                 labels={
                     "vpp.proxy_id": str(proxy.id),
@@ -175,6 +183,7 @@ class DockerManager:
                     ports=ports,
                     environment=env,
                     network=settings.docker_network,
+                    **network_options,
                     restart_policy={"Name": "unless-stopped"},
                     labels={
                         "vpp.proxy_id": str(proxy.id),

@@ -213,7 +213,7 @@ Docs nhanh: nút **Tài liệu API** trong app, hoặc `http://127.0.0.1:<port>/
 
 Chạy backend và Web Dashboard trên Ubuntu Server với Docker Engine, không
 cần PyQt5, Docker Desktop hoặc WSL2. Hỗ trợ OpenVPN hiện có, REST API và
-proxy qua SSH tunnel. Xem [hướng dẫn cài đặt Linux](deploy/README.md).
+proxy qua SSH tunnel hoặc IP VPS được cấu hình. Image linux-v2 tự thiết lập định tuyến khi khởi động proxy và có bảo vệ egress của proxy worker. Xem [hướng dẫn cài đặt và nâng cấp Linux](deploy/README.md).
 
 ```bash
 bash deploy/setup-linux.sh

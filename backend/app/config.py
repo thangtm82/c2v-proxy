@@ -35,6 +35,12 @@ class Settings(BaseSettings):
     api_key: str = ""
     c2v_server_mode: bool = False
     server_proxy_bind: str = "127.0.0.1"
+    server_proxy_max_port: int = 55535
+    server_vpn_dns: str = "1.1.1.1"
+    c2v_api_host: str = "127.0.0.1"
+    c2v_api_port: int = 8765
+    c2v_api_tls_cert: str = ""
+    c2v_api_tls_key: str = ""
     ip_check_url: str = "https://api.ipify.org?format=json"
     ip_geo_url: str = "https://ipapi.co/{ip}/json/"
 

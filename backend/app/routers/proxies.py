@@ -27,6 +27,7 @@ from app.services.vpn_service import (
 )
 from app.vpn_credentials import guess_vpn_provider_from_filename
 from app.config import settings
+from app.server_auth import validate_proxy_auth
 
 router = APIRouter(prefix="/api/proxies", tags=["proxies"])
 
@@ -80,10 +81,17 @@ def create_proxy(data: ProxyCreate, db: Session = Depends(get_db)):
     if not vpn_config:
         raise HTTPException(404, "VPN config not found")
 
-    port = data.port or get_next_free_port(db)
-    existing = db.query(ProxyPool).filter(ProxyPool.port == port).first()
-    if existing:
-        raise HTTPException(400, f"Port {port} already in use")
+    try:
+        port = get_next_free_port(db, start=data.port)
+        if data.port is not None and port != data.port:
+            raise ValueError(f"Port {data.port} or its paired HTTP port is already in use")
+        validate_proxy_auth(
+            data.proxy_username or settings.default_proxy_user,
+            data.proxy_password or settings.default_proxy_pass,
+            data.allow_lan if data.allow_lan is not None else settings.allow_lan,
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
 
     proxy = ProxyPool(
         name=data.name,
@@ -116,7 +124,11 @@ def create_proxy(data: ProxyCreate, db: Session = Depends(get_db)):
 @router.post("/bulk", response_model=list[ProxyOut])
 def bulk_create(data: BulkCreateRequest, db: Session = Depends(get_db)):
     results = []
-    port = data.start_port or get_next_free_port(db)
+    try:
+        port = get_next_free_port(db, start=data.start_port)
+        validate_proxy_auth(settings.default_proxy_user, settings.default_proxy_pass, settings.allow_lan)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
 
     for config_id in data.config_ids:
         vpn_config = db.query(VpnConfig).filter(VpnConfig.id == config_id).first()
@@ -126,8 +138,10 @@ def bulk_create(data: BulkCreateRequest, db: Session = Depends(get_db)):
         if db.query(ProxyPool).filter(ProxyPool.vpn_config_id == config_id).first():
             continue
 
-        while db.query(ProxyPool).filter(ProxyPool.port == port).first():
-            port += 1
+        try:
+            port = get_next_free_port(db, start=port)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
 
         proxy = ProxyPool(
             name=vpn_config.name,
@@ -250,6 +264,15 @@ def update_proxy(proxy_id: int, data: ProxyUpdate, db: Session = Depends(get_db)
     proxy = db.query(ProxyPool).filter(ProxyPool.id == proxy_id).first()
     if not proxy:
         raise HTTPException(404, "Proxy not found")
+
+    try:
+        validate_proxy_auth(
+            data.proxy_username if data.proxy_username is not None else proxy.proxy_username,
+            data.proxy_password if data.proxy_password is not None else proxy.proxy_password,
+            data.allow_lan if data.allow_lan is not None else proxy.allow_lan,
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
 
     was_running = proxy.status == ProxyStatus.RUNNING
     old_user = proxy.proxy_username

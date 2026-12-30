@@ -1,4 +1,5 @@
 import httpx
+from urllib.parse import quote
 
 from app.config import settings
 from app.models import ProxyPool
@@ -86,7 +87,7 @@ async def _fetch_geo(ip: str) -> tuple[str | None, str | None]:
 
 def _build_proxy_url(proxy: ProxyPool) -> str:
     return (
-        f"socks5://{proxy.proxy_username}:{proxy.proxy_password}"
+        f"socks5://{quote(proxy.proxy_username, safe='')}:{quote(proxy.proxy_password, safe='')}"
         f"@{settings.server_proxy_bind if settings.c2v_server_mode and proxy.allow_lan else '127.0.0.1'}:{proxy.port}"
     )
 
