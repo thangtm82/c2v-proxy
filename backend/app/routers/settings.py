@@ -1,6 +1,6 @@
 """Settings API — keys VPN + proxy local + LAN + API key."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 from app.config import settings
 from app.docker_manager import docker_manager, get_lan_ip
@@ -37,6 +37,8 @@ def get_settings():
 
 @router.patch("", response_model=SettingsOut)
 def update_settings(data: SettingsUpdate):
+    if settings.c2v_server_mode and data.api_key is not None:
+        raise HTTPException(400, "Change API_KEY in .env and restart the server")
     if data.vpn_username is not None:
         settings.vpn_username = data.vpn_username
     if data.vpn_password is not None:

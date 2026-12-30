@@ -87,7 +87,7 @@ async def _fetch_geo(ip: str) -> tuple[str | None, str | None]:
 def _build_proxy_url(proxy: ProxyPool) -> str:
     return (
         f"socks5://{proxy.proxy_username}:{proxy.proxy_password}"
-        f"@127.0.0.1:{proxy.port}"
+        f"@{settings.server_proxy_bind if settings.c2v_server_mode and proxy.allow_lan else '127.0.0.1'}:{proxy.port}"
     )
 
 

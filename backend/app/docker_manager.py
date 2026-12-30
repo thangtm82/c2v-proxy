@@ -58,6 +58,13 @@ class DockerManager:
         except ImageNotFound:
             pass
 
+        if settings.c2v_server_mode:
+            self.client.images.build(
+                path=str(get_project_root() / "docker" / "vpn-proxy"),
+                tag=settings.docker_image, rm=True,
+            )
+            return
+
         # Customer build: load prebuilt tar (nhanh, không cần Dockerfile trên máy khách)
         from app.bootstrap import load_bundled_image
 
@@ -120,6 +127,17 @@ class DockerManager:
         env["VPN_PASSWORD"] = vpn_pass
 
         http_port = http_host_port(proxy.port)
+        ports = {"1080/tcp": proxy.port, "3128/tcp": http_port}
+        if settings.c2v_server_mode:
+            # Container listens on its own interface; Docker enforces host exposure.
+            # Never publish on all interfaces by default.
+            bind = settings.server_proxy_bind if proxy.allow_lan else "127.0.0.1"
+            ports = {"1080/tcp": (bind, proxy.port), "3128/tcp": (bind, http_port)}
+            env["ALLOW_LAN"] = "1"
+            if not proxy.proxy_username or not proxy.proxy_password:
+                raise ValueError("Server proxy requires username and password")
+            if bind != "127.0.0.1" and proxy.proxy_password == "proxypass":
+                raise ValueError("Change the default proxy password before network exposure")
 
         try:
             container = self.client.containers.run(
@@ -131,10 +149,7 @@ class DockerManager:
                 volumes={
                     str(config_mount): {"bind": "/vpn", "mode": "ro"},
                 },
-                ports={
-                    "1080/tcp": proxy.port,
-                    "3128/tcp": http_port,
-                },
+                ports=ports,
                 environment=env,
                 network=settings.docker_network,
                 restart_policy={"Name": "unless-stopped"},
@@ -157,10 +172,7 @@ class DockerManager:
                     volumes={
                         str(config_mount): {"bind": "/vpn", "mode": "ro"},
                     },
-                    ports={
-                        "1080/tcp": proxy.port,
-                        "3128/tcp": http_port,
-                    },
+                    ports=ports,
                     environment=env,
                     network=settings.docker_network,
                     restart_policy={"Name": "unless-stopped"},
@@ -435,11 +447,9 @@ docker_manager = DockerManager()
 
 def get_lan_ip() -> str:
     try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.connect(("8.8.8.8", 80))
-        ip = s.getsockname()[0]
-        s.close()
-        return ip
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("8.8.8.8", 80))
+            return s.getsockname()[0]
     except OSError:
         return "127.0.0.1"
 

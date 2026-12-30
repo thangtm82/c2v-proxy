@@ -110,4 +110,8 @@ def save_env_settings(**kwargs) -> None:
         f"ALLOW_LAN={data.get('ALLOW_LAN', 'true')}",
         f"BASE_PORT={data.get('BASE_PORT', '30001')}",
     ]
+    lines.extend(["", f"API_KEY={data.get('API_KEY', '')}"])
+    # Preserve server-only and other existing environment settings.
+    written = {line.split("=", 1)[0] for line in lines if "=" in line}
+    lines.extend(f"{key}={val}" for key, val in data.items() if key not in written)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")

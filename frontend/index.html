@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C2V Proxy Server</title>
+<link rel="stylesheet" href="/static/server.css">
+<script src="/static/server.js" defer></script>
+</head>
+<body>
+<header><div><h1>C2V Proxy Server</h1><p>Quản lý kết nối OpenVPN trên Linux</p></div><a href="/docs" target="_blank" rel="noopener">REST API ↗</a></header>
+<main>
+<section class="panel"><h2>Kết nối quản trị</h2><form id="connect"><label>API key<input id="key" type="password" required autocomplete="off"></label><button>Kết nối</button></form><p id="notice" role="status" aria-live="polite">Nhập API key trong .env trên VPS.</p></section>
+<div id="workspace" hidden>
+<div class="split">
+<section class="panel"><h2>Nhập cấu hình OpenVPN</h2><form id="upload"><label>File .ovpn<input name="file" type="file" accept=".ovpn,.conf" required></label><button>Import</button></form>
+<h2>Tạo proxy</h2><form id="create">
+<label>Tên<input name="name" required></label>
+<label>Cấu hình<select name="vpn_config_id" required></select></label>
+<label>Nhà cung cấp<select name="vpn_provider"><option value="nord">NordVPN</option><option value="surfshark">Surfshark</option><option value="pia">PIA</option><option value="express">ExpressVPN</option><option value="custom">Custom OpenVPN</option></select></label>
+<div id="custom" hidden><label>VPN username<input name="vpn_username" autocomplete="off"></label><label>VPN password<input name="vpn_password" type="password" autocomplete="off"></label></div>
+<label>Chế độ<select name="mode"><option value="static">Static</option><option value="rotate">Rotate (catalog)</option></select></label>
+<label>Chu kỳ xoay (giây)<input type="number" name="rotate_interval_seconds" value="600" min="30"></label>
+<button>Tạo proxy</button></form></section>
+<section class="panel"><h2>VPN credentials</h2><form id="credentials"><label>Nhà cung cấp<select name="provider"><option value="">NordVPN</option><option value="surfshark_">Surfshark</option><option value="pia_">PIA</option><option value="express_">ExpressVPN</option></select></label><label>Manual username<input name="username" required autocomplete="off"></label><label>Manual password<input name="password" required type="password" autocomplete="off"></label><button>Lưu credentials</button></form>
+<h2>Catalog trên VPS</h2><form id="catalog"><label>Nhà cung cấp<select name="provider"></select></label><label>VPN server<select name="factory" multiple size="6" required></select></label><label><input type="checkbox" name="start"> Start sau khi tạo</label><button>Tạo từ catalog</button></form></section>
+</div>
+<section class="panel"><div class="bar"><h2>Danh sách proxy <span id="count"></span></h2><button id="refresh" type="button">Làm mới</button></div><div class="scroll"><table><thead><tr><th>Tên / VPN</th><th>Trạng thái</th><th>SOCKS5</th><th>HTTP</th><th>Public IP</th><th>Thao tác</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+</div>
+</main>
+</body></html>

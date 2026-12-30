@@ -157,7 +157,10 @@ def _factory_label(proxy: ProxyPool, vpn_config: VpnConfig) -> str:
 
 
 def build_proxy_out(proxy: ProxyPool, vpn_config: VpnConfig) -> ProxyOut:
-    lan_ip = get_lan_ip()
+    if settings.c2v_server_mode:
+        lan_ip = settings.server_proxy_bind if proxy.allow_lan else "127.0.0.1"
+    else:
+        lan_ip = get_lan_ip()
     http_port = http_host_port(proxy.port)
     user = proxy.proxy_username
     password = proxy.proxy_password
@@ -206,10 +209,10 @@ def build_proxy_out(proxy: ProxyPool, vpn_config: VpnConfig) -> ProxyOut:
         public_ip=proxy.public_ip,
         country=proxy.country,
         error_message=proxy.error_message,
-        local_address=f"127.0.0.1:{proxy.port}",
+        local_address=f"{lan_ip if settings.c2v_server_mode else '127.0.0.1'}:{proxy.port}",
         lan_address=f"{lan_ip}:{proxy.port}",
         http_port=http_port,
-        http_local_address=f"127.0.0.1:{http_port}",
+        http_local_address=f"{lan_ip if settings.c2v_server_mode else '127.0.0.1'}:{http_port}",
         http_lan_address=f"{lan_ip}:{http_port}",
         proxy_url=proxy_url,
         gpm_proxy_url=gpm_proxy_url,

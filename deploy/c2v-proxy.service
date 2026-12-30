@@ -1,0 +1,19 @@
+[Unit]
+Description=C2V Proxy Linux Server
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=c2v
+Group=c2v
+SupplementaryGroups=docker
+WorkingDirectory=/opt/c2v-proxy
+ExecStart=/bin/bash /opt/c2v-proxy/run_server.sh
+Restart=on-failure
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

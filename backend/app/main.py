@@ -1,4 +1,6 @@
 from contextlib import asynccontextmanager
+import ipaddress
+import sys
 from pathlib import Path
 
 from fastapi import Depends, FastAPI
@@ -10,14 +12,31 @@ from app.config import settings
 from app.database import init_db
 from app.paths import get_project_root
 from app.routers import catalog, configs, jobs, proxies, settings as settings_router
-from app.services.rotator import start_scheduler
+from app.services.rotator import start_scheduler, scheduler
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.c2v_server_mode:
+        if sys.platform != "linux":
+            raise RuntimeError("Server mode requires Linux")
+        if len(settings.api_key.strip()) < 24:
+            raise RuntimeError("Set API_KEY to at least 24 characters in .env")
+        bind = ipaddress.IPv4Address(settings.server_proxy_bind)
+        if bind.is_unspecified or bind.is_multicast:
+            raise RuntimeError("SERVER_PROXY_BIND must be a specific IPv4 address")
+        if not Path("/dev/net/tun").exists():
+            raise RuntimeError("VPS must provide /dev/net/tun")
+        from app.docker_manager import docker_manager
+        if not docker_manager.is_available():
+            raise RuntimeError("Docker Engine is unavailable or access denied")
     init_db()
     start_scheduler()
-    yield
+    try:
+        yield
+    finally:
+        if scheduler.running:
+            scheduler.shutdown(wait=False)
 
 
 app = FastAPI(
@@ -53,6 +72,7 @@ async def health():
 
     return {
         "status": "ok",
+        "server_mode": settings.c2v_server_mode,
         "app": "C2V Proxy",
         "docker": docker_manager.is_available(),
         "api_key_required": bool((settings.api_key or "").strip()),

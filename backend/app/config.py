@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     default_proxy_pass: str = "proxypass"
     allow_lan: bool = True
     api_key: str = ""
+    c2v_server_mode: bool = False
+    server_proxy_bind: str = "127.0.0.1"
     ip_check_url: str = "https://api.ipify.org?format=json"
     ip_geo_url: str = "https://ipapi.co/{ip}/json/"
 
