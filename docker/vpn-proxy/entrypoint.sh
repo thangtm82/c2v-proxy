@@ -1,5 +1,6 @@
 #!/bin/bash
 set -e
+umask 077
 
 OVPN_FILE="${OVPN_FILE:-/vpn/config.ovpn}"
 AUTH_FILE="${AUTH_FILE:-/tmp/auth.txt}"
@@ -9,6 +10,11 @@ PROXY_USER="${PROXY_USER:-}"
 PROXY_PASS="${PROXY_PASS:-}"
 ALLOW_LAN="${ALLOW_LAN:-1}"
 TINY_CFG="/tmp/tinyproxy.conf"
+SERVER_MODE="${C2V_SERVER_MODE:-0}"
+if [ "$SERVER_MODE" = "1" ]; then
+    source /server-network.sh
+    capture_bridge
+fi
 
 echo "[vpn-proxy] Starting OpenVPN with config: $OVPN_FILE"
 
@@ -29,7 +35,8 @@ openvpn --config "$WORK_OVPN" --daemon --log /var/log/openvpn.log --writepid /va
 
 echo "[vpn-proxy] Waiting for VPN tunnel..."
 for i in $(seq 1 60); do
-  if ip link show tun0 &>/dev/null || ip link show tap0 &>/dev/null; then
+  if { ip link show tun0 &>/dev/null || ip link show tap0 &>/dev/null; } &&
+     { [ "$SERVER_MODE" != "1" ] || grep -q "Initialization Sequence Completed" /var/log/openvpn.log; }; then
     echo "[vpn-proxy] VPN tunnel established"
     break
   fi
@@ -53,6 +60,10 @@ if [ -n "$TUN_IF" ]; then
     echo "[vpn-proxy] Default route via $TUN_IF"
 fi
 
+if [ "$SERVER_MODE" = "1" ]; then
+    setup_server_network
+fi
+
 if [ "$ALLOW_LAN" = "1" ]; then
     BIND_ADDR="0.0.0.0"
 else
@@ -60,12 +71,16 @@ else
 fi
 
 # --- SOCKS5 (microsocks) ---
-MICROSOCKS_ARGS="-i $BIND_ADDR -p $SOCKS_PORT"
+MICROSOCKS_ARGS=(-i "$BIND_ADDR" -p "$SOCKS_PORT")
 if [ -n "$PROXY_USER" ] && [ -n "$PROXY_PASS" ]; then
-    MICROSOCKS_ARGS="$MICROSOCKS_ARGS -u $PROXY_USER -P $PROXY_PASS"
+    MICROSOCKS_ARGS+=(-u "$PROXY_USER" -P "$PROXY_PASS")
 fi
 echo "[vpn-proxy] Starting microsocks SOCKS5 on ${BIND_ADDR}:${SOCKS_PORT}"
-microsocks $MICROSOCKS_ARGS &
+if [ "$SERVER_MODE" = "1" ]; then
+    runuser -u nobody -- microsocks "${MICROSOCKS_ARGS[@]}" &
+else
+    microsocks "${MICROSOCKS_ARGS[@]}" &
+fi
 SOCKS_PID=$!
 
 # --- HTTP (tinyproxy) ---

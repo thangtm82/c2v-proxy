@@ -10,6 +10,7 @@ from docker.errors import DockerException, ImageNotFound, NotFound
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.server_auth import validate_proxy_auth
 from app.models import ProxyPool, ProxyStatus, VpnConfig
 from app.paths import get_project_root
 from app.vpn_credentials import (
@@ -58,6 +59,13 @@ class DockerManager:
         except ImageNotFound:
             pass
 
+        if settings.c2v_server_mode:
+            self.client.images.build(
+                path=str(get_project_root() / "docker" / "vpn-proxy"),
+                tag=settings.docker_image, rm=True,
+            )
+            return
+
         # Customer build: load prebuilt tar (nhanh, không cần Dockerfile trên máy khách)
         from app.bootstrap import load_bundled_image
 
@@ -96,8 +104,6 @@ class DockerManager:
 
         container_name = self._container_name(proxy.id)
         # Luôn dọn container trùng tên (kể cả orphan khi DB không còn container_name)
-        self.remove_container_by_name(container_name)
-        self.stop_proxy_container(proxy)
 
         ovpn_path = Path(vpn_config.filepath)
         if not ovpn_path.exists():
@@ -120,7 +126,26 @@ class DockerManager:
         env["VPN_PASSWORD"] = vpn_pass
 
         http_port = http_host_port(proxy.port)
+        ports = {"1080/tcp": proxy.port, "3128/tcp": http_port}
+        if settings.c2v_server_mode:
+            # Container listens on its own interface; Docker enforces host exposure.
+            # Never publish on all interfaces by default.
+            bind = settings.server_proxy_bind if proxy.allow_lan else "127.0.0.1"
+            ports = {"1080/tcp": (bind, proxy.port), "3128/tcp": (bind, http_port)}
+            env["ALLOW_LAN"] = "1"
+            env["C2V_SERVER_MODE"] = "1"
+            env["VPN_DNS"] = settings.server_vpn_dns
+            validate_proxy_auth(proxy.proxy_username, proxy.proxy_password, proxy.allow_lan)
 
+        self.remove_container_by_name(container_name)
+        self.stop_proxy_container(proxy)
+
+        # Loose reverse-path validation permits VPN-asymmetric incoming
+        # connections; the worker egress guard limits actual outbound flows.
+        network_options = ({"sysctls": {
+            "net.ipv4.conf.all.rp_filter": "2",
+            "net.ipv4.conf.default.rp_filter": "2",
+        }} if settings.c2v_server_mode else {})
         try:
             container = self.client.containers.run(
                 image=settings.docker_image,
@@ -131,12 +156,10 @@ class DockerManager:
                 volumes={
                     str(config_mount): {"bind": "/vpn", "mode": "ro"},
                 },
-                ports={
-                    "1080/tcp": proxy.port,
-                    "3128/tcp": http_port,
-                },
+                ports=ports,
                 environment=env,
                 network=settings.docker_network,
+                **network_options,
                 restart_policy={"Name": "unless-stopped"},
                 labels={
                     "vpp.proxy_id": str(proxy.id),
@@ -157,12 +180,10 @@ class DockerManager:
                     volumes={
                         str(config_mount): {"bind": "/vpn", "mode": "ro"},
                     },
-                    ports={
-                        "1080/tcp": proxy.port,
-                        "3128/tcp": http_port,
-                    },
+                    ports=ports,
                     environment=env,
                     network=settings.docker_network,
+                    **network_options,
                     restart_policy={"Name": "unless-stopped"},
                     labels={
                         "vpp.proxy_id": str(proxy.id),
@@ -435,11 +456,9 @@ docker_manager = DockerManager()
 
 def get_lan_ip() -> str:
     try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.connect(("8.8.8.8", 80))
-        ip = s.getsockname()[0]
-        s.close()
-        return ip
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("8.8.8.8", 80))
+            return s.getsockname()[0]
     except OSError:
         return "127.0.0.1"
 

@@ -2,11 +2,13 @@ import json
 import re
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote
 
 import httpx
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.server_auth import validate_proxy_auth
 from app.docker_manager import (
     deserialize_rotate_ids,
     deserialize_rotate_pool,
@@ -157,11 +159,14 @@ def _factory_label(proxy: ProxyPool, vpn_config: VpnConfig) -> str:
 
 
 def build_proxy_out(proxy: ProxyPool, vpn_config: VpnConfig) -> ProxyOut:
-    lan_ip = get_lan_ip()
+    if settings.c2v_server_mode:
+        lan_ip = settings.server_proxy_bind if proxy.allow_lan else "127.0.0.1"
+    else:
+        lan_ip = get_lan_ip()
     http_port = http_host_port(proxy.port)
     user = proxy.proxy_username
     password = proxy.proxy_password
-    auth = f"{user}:{password}@"
+    auth = f"{quote(user, safe='')}:{quote(password, safe='')}@"
     proxy_url = f"socks5://{auth}{lan_ip}:{proxy.port}"
     http_proxy_url = f"http://{auth}{lan_ip}:{http_port}"
     # Dạng phổ biến IP:Port:User:Pass (GPM / antidetect / share LAN) — dùng IP LAN, không dùng 127.0.0.1
@@ -206,10 +211,10 @@ def build_proxy_out(proxy: ProxyPool, vpn_config: VpnConfig) -> ProxyOut:
         public_ip=proxy.public_ip,
         country=proxy.country,
         error_message=proxy.error_message,
-        local_address=f"127.0.0.1:{proxy.port}",
+        local_address=f"{lan_ip if settings.c2v_server_mode else '127.0.0.1'}:{proxy.port}",
         lan_address=f"{lan_ip}:{proxy.port}",
         http_port=http_port,
-        http_local_address=f"127.0.0.1:{http_port}",
+        http_local_address=f"{lan_ip if settings.c2v_server_mode else '127.0.0.1'}:{http_port}",
         http_lan_address=f"{lan_ip}:{http_port}",
         proxy_url=proxy_url,
         gpm_proxy_url=gpm_proxy_url,
@@ -222,7 +227,11 @@ def build_proxy_out(proxy: ProxyPool, vpn_config: VpnConfig) -> ProxyOut:
 
 
 def get_next_free_port(db: Session, start: int | None = None) -> int:
-    start = start or settings.base_port
+    start = settings.base_port if start is None else start
+    limit = min(55535, settings.server_proxy_max_port) if settings.c2v_server_mode else 55535
+    minimum = settings.base_port if settings.c2v_server_mode else 1024
+    if not minimum <= start <= limit:
+        raise ValueError(f"Proxy SOCKS5 port must be in range {minimum}-{limit}")
     used = set()
     for (port,) in db.query(ProxyPool.port).all():
         used.add(port)
@@ -230,6 +239,8 @@ def get_next_free_port(db: Session, start: int | None = None) -> int:
     port = start
     while port in used or http_host_port(port) in used:
         port += 1
+    if port > limit:
+        raise ValueError("No free paired SOCKS5/HTTP ports in configured range")
     return port
 
 
@@ -343,11 +354,16 @@ def create_proxies_from_catalog(
 
         if unique_auth:
             user = f"{settings.default_proxy_user}{port}"
-            password = f"{settings.default_proxy_pass}{port}"
+            if settings.c2v_server_mode:
+                import secrets
+                password = secrets.token_hex(20)
+            else:
+                password = f"{settings.default_proxy_pass}{port}"
         else:
             user = settings.default_proxy_user
             password = settings.default_proxy_pass
 
+        validate_proxy_auth(user, password, settings.allow_lan)
         proxy_name = suggest_proxy_name(provider, country, display)
         proxy = ProxyPool(
             name=proxy_name,
@@ -398,8 +414,13 @@ def bulk_create_proxies_from_configs(
         password = settings.default_proxy_pass
         if allow_duplicate:
             user = f"{settings.default_proxy_user}{port}"
-            password = f"{settings.default_proxy_pass}{port}"
+            if settings.c2v_server_mode:
+                import secrets
+                password = secrets.token_hex(20)
+            else:
+                password = f"{settings.default_proxy_pass}{port}"
 
+        validate_proxy_auth(user, password, settings.allow_lan)
         proxy = ProxyPool(
             name=vpn_config.name,
             vpn_config_id=vpn_config.id,

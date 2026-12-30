@@ -208,3 +208,17 @@ Docs nhanh: nút **Tài liệu API** trong app, hoặc `http://127.0.0.1:<port>/
 - Đổi `DEFAULT_PROXY_USER` / `DEFAULT_PROXY_PASS` trước khi mở LAN.
 - Không commit file `.env` (đã có trong `.gitignore`).
 
+
+## Linux VPS / Server Edition
+
+Chạy backend và Web Dashboard trên Ubuntu Server với Docker Engine, không
+cần PyQt5, Docker Desktop hoặc WSL2. Hỗ trợ OpenVPN hiện có, REST API và
+proxy qua SSH tunnel hoặc IP VPS được cấu hình. Image linux-v2 tự thiết lập định tuyến khi khởi động proxy và có bảo vệ egress của proxy worker. Xem [hướng dẫn cài đặt và nâng cấp Linux](deploy/README.md).
+
+```bash
+bash deploy/setup-linux.sh
+bash run_server.sh
+```
+
+Mặc định Dashboard lắng nghe tại `127.0.0.1:8765`; dùng SSH port forwarding
+để truy cập từ Windows. WireGuard chưa được triển khai.
